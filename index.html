@@ -63,6 +63,42 @@ async function unlock(code) {
   return new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 
+// Le sapin s'ouvre dans un cadre plein écran (plus fiable sur mobile que de
+// réécrire la page). Un petit script ajouté en tête affiche toute erreur à
+// l'écran, à la place du pourcentage de chargement.
+const ERROR_PROBE = `<script>
+(function () {
+  function show(msg) {
+    var el = document.getElementById('loading');
+    if (!el) return;
+    el.style.opacity = 1;
+    el.style.padding = '24px';
+    el.style.fontSize = '14px';
+    el.textContent = 'Oups, le sapin n\\'a pas pu démarrer : ' + String(msg).slice(0, 300);
+  }
+  addEventListener('error', function (e) {
+    var t = e.target;
+    show(e.message || (t && (t.src || t.href) ? 'fichier non chargé ' + (t.src || t.href) : 'erreur inconnue'));
+  }, true);
+  addEventListener('unhandledrejection', function (e) { show(e.reason && (e.reason.message || e.reason)); });
+  setTimeout(function () {
+    var el = document.getElementById('loading');
+    if (el && el.style.opacity !== '0' && /%/.test(el.textContent)) show('toujours en chargement après 40 s (connexion lente ou téléphone trop ancien ?)');
+  }, 40000);
+})();
+<\/script>`;
+
+function openScene(html) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Univers féerique';
+  frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#02030c';
+  frame.srcdoc = html.replace(/<head>/i, '<head>' + ERROR_PROBE);
+  document.body.replaceChildren(frame);
+  document.body.style.display = 'block';
+  document.title = 'Univers féerique';
+}
+
 const form = document.getElementById('f'), input = document.getElementById('code');
 const err = document.getElementById('err'), go = document.getElementById('go'), keep = document.getElementById('keep');
 const KEY = 'ablok-sapin-code';
@@ -73,7 +109,7 @@ async function tryCode(code, silent) {
     const html = await unlock(code);
     if (html) {
       if (keep.checked) localStorage.setItem(KEY, code); else localStorage.removeItem(KEY);
-      document.open(); document.write(html); document.close();
+      openScene(html);
       return;
     }
     localStorage.removeItem(KEY);
