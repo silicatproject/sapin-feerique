@@ -14,8 +14,11 @@
   form { position: relative; text-align: center; padding: 32px 28px; width: min(320px, 82vw); border-radius: 18px; background: rgba(14,16,46,.72); box-shadow: 0 0 60px rgba(150,120,255,.25); backdrop-filter: blur(6px); }
   h1 { font-weight: normal; font-style: italic; font-size: 26px; margin: 0 0 6px; }
   p { margin: 0 0 22px; opacity: .7; font-size: 14px; font-family: system-ui, sans-serif; }
-  input[type=password] { box-sizing: border-box; width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid #4b4f8a; background: #0b0d26; color: #fff; font-size: 18px; text-align: center; letter-spacing: .15em; outline: none; }
-  input[type=password]:focus { border-color: #ffd27a; box-shadow: 0 0 0 3px rgba(255,210,122,.2); }
+  .field { position: relative; }
+  #eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; margin: 0; padding: 6px 8px; background: none; color: #c9d0ff; font-size: 18px; opacity: .8; }
+  .typed { min-height: 18px; margin-top: 8px; font: 13px ui-monospace, Menlo, monospace; color: #ffd27a; word-break: break-all; }
+  #code { box-sizing: border-box; width: 100%; padding: 13px 44px 13px 14px; border-radius: 10px; border: 1px solid #4b4f8a; background: #0b0d26; color: #fff; font-size: 18px; text-align: center; letter-spacing: .15em; outline: none; }
+  #code:focus { border-color: #ffd27a; box-shadow: 0 0 0 3px rgba(255,210,122,.2); }
   button { margin-top: 14px; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #ffd27a, #ff8ad1); color: #1b1030; font-size: 16px; font-weight: 600; cursor: pointer; font-family: system-ui, sans-serif; }
   button:disabled { opacity: .6; cursor: wait; }
   label { display: block; margin-top: 14px; font: 13px system-ui, sans-serif; opacity: .75; }
@@ -29,7 +32,11 @@
 <form id="f" autocomplete="off">
   <h1>Univers féerique</h1>
   <p>Entre le code pour ouvrir la magie</p>
-  <input id="code" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Code" autofocus>
+  <div class="field">
+    <input id="code" type="password" name="sapin-code-unique" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Code" autofocus>
+    <button id="eye" type="button" aria-label="Afficher le code" title="Afficher le code">👁</button>
+  </div>
+  <div class="typed" id="typed"></div>
   <button id="go" type="submit">Entrer ✨</button>
   <label><input id="keep" type="checkbox" checked> Se souvenir sur cet appareil</label>
   <div class="err" id="err"></div>
@@ -143,6 +150,19 @@ async function tryCode(code, silent) {
   }
   go.disabled = false; input.select();
 }
+
+// Œil : affiche le code en clair + sa version « retenue », à comparer à la ligne jaune du PC
+const eye = document.getElementById('eye'), typed = document.getElementById('typed');
+let visible = false;
+const showTyped = () => { typed.textContent = visible && input.value ? 'retenu : ' + normalize(input.value) : ''; };
+eye.addEventListener('click', () => {
+  visible = !visible;
+  input.type = visible ? 'text' : 'password';
+  eye.style.opacity = visible ? 1 : .8;
+  showTyped();
+  input.focus();
+});
+input.addEventListener('input', showTyped);
 
 form.addEventListener('submit', e => { e.preventDefault(); if (input.value) tryCode(input.value); });
 const saved = localStorage.getItem(KEY);
